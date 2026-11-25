@@ -17,7 +17,9 @@
 \date{24 November 2026}
 \renewcommand{\aidisclosure}[1]{%
   \par\medskip\noindent{\small\textsc{AI use.}\enspace
-  #1 developed the reductions, wrote the verification code, and drafted this note.
+  #1 ran in OpenAI Codex at ultra reasoning effort with
+  \texttt{/goal} enabled and parallel agents. It developed the reductions and
+  initial proofs and produced verification code. GPT-6.2 Sol assisted with drafting.
   I am responsible for the claims and arguments.\par}\medskip}
 
 \begin{document}
@@ -26,7 +28,7 @@
 Universal recognition for Combinatory Categorial Grammar takes polynomial time when a constant bounds the degree of composition across all input grammars. Schiffer, Kuhlmann and Satta ask whether recognition stays polynomial for pure grammars when each grammar supplies its own bound and permits every composition rule through that bound. With the bound given as an integer, recognition is NP-hard and is NP-complete in the absence of empty lexical entries. A reduction from 3-SAT stores a truth assignment in the arguments of one category and rotates it once per clause. If the input lists each slash-direction pattern separately, a reduction from Clique gives \(\Wone\)-hardness parameterized by the degree. Both reductions allow the full inventory of substitution rules as well.
 \end{abstract}
 \noindent\textbf{Keywords:} \paperkeywords
-\aidisclosure{OpenAI Codex (GPT-6.2 Astra and GPT-6.2 Sol)}
+\aidisclosure{GPT-6.2 Astra}
 
 \section{The recognition problem}
 

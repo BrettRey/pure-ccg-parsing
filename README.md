@@ -6,6 +6,8 @@ When the input specifies the rule inventory by its degree cap, a reduction from 
 
 Read the [draft note](pure-ccg-parsing.pdf) or build it from [LaTeX source](pure-ccg-parsing.tex) with `make` and a full TeX Live installation (XeLaTeX, Biber, and latexmk).
 
+The initial reductions and written soundness argument took less than 30 minutes of wall-clock time in one Codex run, as timed by the author.
+
 ## Verification
 
 - [Shapes.lean](Shapes.lean) checks that every bracketing before the final atomic marker implements the queue operations in sentence order. The written proof covers the final marker, clause checks, and complexity bounds.
