@@ -10,7 +10,7 @@ The initial reductions and written soundness argument took less than 30 minutes 
 
 ## Verification
 
-- [Shapes.lean](Shapes.lean) checks that every bracketing before the final atomic marker implements the queue operations in sentence order. The written proof covers the final marker, clause checks, and complexity bounds.
+- [Shapes.lean](Shapes.lean) checks both directions of Lemma 1. An accepting bracketing implements the queue operations in sentence order and removes the final marker from an empty queue in the distinguished state. Conversely, a successful execution within the degree cap gives a left-associated derivation. The paper gives the two reductions and their complexity bounds.
 - [check_sat.py](check_sat.py) and [check_clique.py](check_clique.py) compare the constructions against brute-force decisions. The chart recognizer tries both primary directions and every bracketing.
 
 Run `make test` with Python 3 and Lean 4.36.0 installed through Elan.

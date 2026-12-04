@@ -11,10 +11,11 @@
 \newcommand{\Wone}{\mathrm{W}[1]}
 \hypersetup{pdftitle={\papertitle},pdfauthor={Brett Reynolds},pdfkeywords={\paperkeywords}}
 \title{\papertitle}
-\author{Brett Reynolds\thanks{Source and verification code are available at
-  \url{https://github.com/BrettRey/pure-ccg-parsing}.}\\
+\author{Brett Reynolds\thanks{The Lean formalization of Lemma~\ref{lem:bracket} is in
+  \href{https://github.com/BrettRey/pure-ccg-parsing/blob/main/Shapes.lean}{\texttt{Shapes.lean}}.
+  The \href{https://github.com/BrettRey/pure-ccg-parsing}{repository} also contains the verification scripts.}\\
   Humber Polytechnic \& University of Toronto}
-\date{24 November 2026}
+\date{3 December 2026}
 \renewcommand{\aidisclosure}[1]{%
   \par\medskip\noindent{\small\textsc{AI use.}\enspace
   #1 ran in OpenAI Codex at ultra reasoning effort with
@@ -25,84 +26,218 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Universal recognition for Combinatory Categorial Grammar takes polynomial time when a constant bounds the degree of composition across all input grammars. Schiffer, Kuhlmann and Satta ask whether recognition stays polynomial for pure grammars when each grammar supplies its own bound and permits every composition rule through that bound. With the bound given as an integer, recognition is NP-hard and is NP-complete in the absence of empty lexical entries. A reduction from 3-SAT stores a truth assignment in the arguments of one category and rotates it once per clause. If the input lists each slash-direction pattern separately, a reduction from Clique gives \(\Wone\)-hardness parameterized by the degree. Both reductions allow the full inventory of substitution rules as well.
+Schiffer, Kuhlmann and Satta ask whether universal recognition for pure Combinatory Categorial Grammar is polynomial in the size of the grammar and input string. When the grammar lists every permitted slash pattern, recognition is \(\Wone\)-hard with the maximum rule degree as parameter. A polynomial-time algorithm would give a fixed-parameter algorithm for Clique. The reduction stores a sequence of guessed vertices in the arguments of a category and rotates the sequence to check edges. With the rule inventory specified by its maximum degree alone, a related reduction from 3-SAT proves NP-completeness for grammars without empty lexical entries. Both reductions work with the full inventory of substitution rules.
 \end{abstract}
 \noindent\textbf{Keywords:} \paperkeywords
 \aidisclosure{GPT-6.2 Astra}
 
-\section{The recognition problem}
+\section{Universal recognition}
 
-Universal recognition asks whether a grammar \(G\) derives a string \(w\), with both \(G\) and \(w\) given as input. For Combinatory Categorial Grammar (CCG) with grammar-specific rule restrictions, \textcite[\S3]{kuhlmannSattaJonsson2018} prove NP-completeness without empty lexical entries. \textcite[pp.~629--631]{schifferKuhlmannSatta2022} give a polynomial-time algorithm when a single constant bounds the degree for all grammars. They ask what happens for \emph{pure} CCG, where every unrestricted rule up to a grammar-specific degree \(d\) is available.
+Universal recognition asks whether a grammar \(G\) generates a string \(w\), given both \(G\) and \(w\). For Combinatory Categorial Grammar (CCG), \textcite[pp.~629--631]{schifferKuhlmannSatta2022} give a polynomial-time algorithm when one constant bounds the degree of the combinatory rules across all input grammars. They ask whether a polynomial-time algorithm exists for pure CCG, in which each grammar includes all unrestricted rules up to its own maximum degree.
 
-A category is an atom or has the form \(X/Y\) or \(X\backslash Y\). Categories associate to the left. A sequence \(\beta\) of signed arguments extends a category along this left spine. In the following two forms of composition the primary input is on the left and right, respectively.
-\[
- (X/Y)\quad Y\beta \;\Rightarrow\; X\beta,\qquad
- Y\beta\quad(X\backslash Y) \;\Rightarrow\; X\beta .
-\]
-The degree is the length of \(\beta\), with degree zero giving application. Either slash can occur at any position of \(\beta\). The lexicon gives finitely many categories for each terminal, and a derivation combines adjacent constituents until the whole string has the distinguished atomic category. The arguments below also cover substitution as defined by \textcite[\S2.2]{schifferKuhlmannSatta2022}, where one shared argument follows the bridging argument of the primary input.
+The way the input specifies the rules matters. Listing one rule for each slash pattern takes space exponential in the maximum degree \(d\). With this explicit list, I show that universal recognition is \(\Wone\)-hard with parameter \(d\). An algorithm polynomial in the combined size of the list, lexicon and string would give a fixed-parameter algorithm for Clique and imply \(\FPT=\Wone\). If the input instead gives \(d\) as an integer and omits the list, universal recognition is NP-complete for grammars without empty lexical entries.
 
-\section{A queue in a category}
+The reductions use the same operations. Lexical ambiguity supplies a sequence of guesses, either vertices or truth values. Composition stores the sequence in the arguments of an intermediate category. To inspect the sequence, the derivation removes its first element and puts it back at the end, so a complete scan restores the original order. One scan checks adjacency between the vertices at two positions in the Clique reduction or checks a clause in the 3-SAT reduction. The derivation then empties the sequence and yields the distinguished atom.
+
+\section{Grammars and their representation}
+\label{sec:formalism}
+
+I use the formalism of \textcite[\S\S2.1--2.3]{schifferKuhlmannSatta2022}. Given a finite set \(A\) of atoms, a category is an atom \(a\in A\) or has the form \(X/Y\) or \(X\backslash Y\), where \(X\) and \(Y\) are categories. Slashes associate to the left. Thus each category is uniquely an atomic \emph{target} followed by zero or more \emph{arguments}, each a slash paired with a category. For example, \(h/b/p\) has target \(h\) and arguments \(/b\) and \(/p\). I write \(X\beta\) for the category obtained by appending the argument sequence \(\beta\) to \(X\).
+
+For adjacent categories the two orientations of the rules are as follows. Here \(\alpha\) and \(\beta\) are sequences of arguments with \(|\alpha|\leq 1\).
+\begin{align*}
+ (X/Y\alpha)\quad (Y\alpha\beta)&\;\Rightarrow\;X\alpha\beta
+    &&\text{(forward)},\\
+ (Y\alpha\beta)\quad (X\backslash Y\alpha)&\;\Rightarrow\;X\alpha\beta
+    &&\text{(backward)}.
+\end{align*}
+The primary input is \(X/Y\alpha\) in the forward case and \(X\backslash Y\alpha\) in the backward case. The other input, \(Y\alpha\beta\), is the secondary input. Composition has \(|\alpha|=0\), including application when \(\beta\) is also empty. Substitution has \(|\alpha|=1\). The degree is \(|\alpha|+|\beta|\). In a rule, the slashes in \(\alpha\beta\) are fixed and the category positions are variables. An unrestricted rule permits any category for each variable, with repeated variables receiving the same category.
+
+A grammar consists of a finite terminal alphabet \(\Sigma\), a finite set \(A\) of atoms, a finite lexicon assigning categories to terminals and possibly to \(\varepsilon\), a finite set of combinatory rules, and a distinguished atom \(S\in A\). A derivation picks lexical categories at the leaves and applies a rule to the ordered categories at the two children of each binary node. It accepts \(w\) if its leaves yield \(w\) and its root category is \(S\). All grammars constructed below have no entries for \(\varepsilon\).
+
+For each orientation and pair of lengths \(|\alpha|,|\beta|\) up to degree \(d\), the pure inventory includes an unrestricted rule for every slash pattern in \(\alpha\beta\). The explicit representation lists these rules. The compact representation gives the integer \(d\). In both cases the secondary input categories contain variables. A third representation supplies the permissible instantiations of those categories \citep[\S6.4]{schifferKuhlmannSatta2022}. The lower bounds below also hold if the inventory omits substitution.
+
+\section{Operations on a sequence of arguments}
 \label{sec:queue}
 
-Use pairwise disjoint sets of atoms for head states \(h\), data values \(b\), and tail markers \(p\). The leftmost terminal has category \(h_0/p_0\). A category \(h/b_1/\cdots/b_s/p\) represents a queue with \(b_1\) at the front. The order of the arguments also represents a circular tape in \textcite[\S4.2.1]{kuhlmannSattaJonsson2018}. Here the two directions of composition let us read at one end and write at the other.
+Use three disjoint sets of atoms. A \emph{state atom} \(h\) records the current stage of a test and any value retained for a later comparison. A \emph{data atom} \(b\) represents a vertex or a truth value. A \emph{marker atom} \(p\) controls which write is permitted next. The category \(h/b_1/\cdots/b_s/p\) represents the state \(h\), the sequence \(b_1,\ldots,b_s\) in that order, and the marker \(p\). I call the sequence a queue because new values enter at the end and reads remove values from the front.
 
-A terminal with category \(h'\backslash(h/b)\) can use backward composition when the queue on its left begins with \(h/b\). This removes \(b\), changes the head to \(h'\), and carries over the remaining arguments. A terminal with category \(p/b/p'\) uses forward composition to replace the queue's last argument \(/p\) with \(/b/p'\). It appends \(b\) and changes the tail marker to \(p'\). A terminal with category \(p/p'\) changes the marker alone. An atomic marker at the end of the string removes the matching last argument by forward application.
+The first terminal has a single category \(h_0/p_0\), with the queue empty. Each subsequent terminal before the last offers one or more lexical categories of the following forms. The labels \enquote{read} and \enquote{write} describe the effect of choosing a category. A terminal can offer both kinds of choice.
+\begin{center}
+\begin{tabular}{@{}llp{0.48\linewidth}@{}}
+\toprule
+Operation & Lexical category & Effect on the category to its left \\
+\midrule
+Read & \(h'\backslash(h/b)\) & Requires state \(h\) and first value \(b\). Removes \(b\) and replaces \(h\) with \(h'\). \\
+Write & \(p/b/p'\) & Requires marker \(p\). Appends \(b\) and replaces \(p\) with \(p'\). \\
+Advance marker & \(p/p'\) & Requires marker \(p\) and replaces it with \(p'\), leaving the data arguments in place. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For example, choosing a reader and a writer at the next two positions can rotate the queue \(b,c\):
+\begin{align*}
+ (h/b/c/p)\quad \bigl(h'\backslash(h/b)\bigr)
+     &\;\Rightarrow\;h'/c/p
+       &&\text{(backward composition, degree \(2\))},\\
+ (h'/c/p)\quad(p/b/p')
+     &\;\Rightarrow\;h'/c/b/p'
+       &&\text{(forward composition, degree \(2\))}.
+\end{align*}
+In the first step the reader tests \(h/b\), and the rule copies the remaining arguments \(/c/p\). In the second step the rule replaces the final argument \(/p\) with \(/b/p'\). The marker advance is a forward composition of degree one. The last terminal has a single atomic category \(p_{\mathrm{end}}\). It removes a matching final marker by forward application. The output is an atom only if the queue is empty.
+
+For a sequence \(u\) of data atoms, write \(X/u\) for \(X\) with those atoms appended as forward arguments. In particular, \(X/u=X\) when \(u\) is empty.
+
+The reductions describe operations in string order. The following lemma shows why a different bracketing can't change which tests a derivation performs.
 
 \begin{lemma}
 \label{lem:bracket}
-Consider a string comprising the initial terminal, a sequence of read or write terminals as above, and a final atomic marker immediately preceded by a read. In any derivation, the prefix up to the final marker acts as the sequence of the chosen operations in surface order. This holds for either rule inventory and every degree cap.
+Take disjoint sets of state, data and marker atoms, with the distinguished state atom \(S\). Fix a lexical category at each position of a string. The first category is \(h_0/p_0\), the last is the atomic marker \(p_{\mathrm{end}}\), and each intervening category is a reader \(h'\backslash(h/b)\), a writer \(p/b/p'\), or a marker advance \(p/p'\). The penultimate category is a reader.
+
+If a derivation with these choices accepts, executing the operations in string order and applying the final marker is defined at every step and yields \(S\). Conversely, if that execution yields \(S\) and each step fits the degree cap, the choices give an accepting left-associated derivation. Both claims hold with or without substitution.
 \end{lemma}
 
 \begin{proof}
-Consider a subtree without the initial terminal. Two readers can't combine, since the right reader needs a prefix \(h/b\) and the left reader's sole slash is backward. A reader followed by a writer has incompatible primary directions. In the opposite order, the reader expects a head state and the writer expects a tail marker, so neither primary input matches. Two writer runs can combine forward if the first ends in the second's initial marker. The result concatenates their data arguments and keeps the second's final marker. The atomic marker can end a writer run by removing its last argument, and such a run has no right neighbour. By induction the subtree is a single reader, a run of writers, or a run of zero or more writers ending in the atomic marker.
-
-The terminal before the atomic marker is a reader, so the final rule uses the marker as a singleton. Follow the ancestors of the initial terminal. Each right sibling before the final marker is a reader or a writer run. Only the reader can be the primary input in backward composition. Only a writer run can match the queue's tail marker in forward composition. Each step reads the actual front of the queue or performs the indicated writes at the back.
-
-Suppose a derivation reaches its first substitution step. A reader has only one argument. Any queue or writer run with two or more arguments has a data atom as its penultimate argument. Substitution would require a secondary input with that data atom as its target, meaning its leftmost atom. The shapes just proved have head or marker targets, ruling out the step.
-\end{proof}
-
-\section{A polynomial reduction from 3-SAT}
-
-\begin{theorem}
-When the lexicon and the integer \(d\) specify a pure CCG, universal recognition is NP-hard. Universal recognition without empty lexical entries is NP-complete.
-\end{theorem}
-
-\begin{proof}
-Take a 3-CNF formula with \(n\geq 1\) variables and \(m\) clauses. Assign a distinct terminal to each position in the constructed string. After the initial terminal, \(n\) writers choose one of \(B_0,B_1\) each. Their tail markers form a chain, so the queue holds a guessed assignment in variable order.
-
-Check each clause with a scan of \(n\) pairs of terminals. In a pair the first terminal can read \(B_0\) or append \(B_1\), and the second can read \(B_1\) or append \(B_0\). Both reads require the pair's input phase and advance the head to the next phase. Both writes require the same input marker and advance the tail to the pair's next marker. Phases are unique to scan positions and tail markers are fresh except for the shared endpoints of consecutive operations. By Lemma~\ref{lem:bracket}, neither two reads nor two writes can succeed in the same pair. The one read and the one write use the same bit. The front bit is read first for \(B_0\) and written first for \(B_1\). Both orders move the front bit to the back, because the queue starts the pair with \(n\geq 1\) bits.
-
-The head state records a flag, initially false, for the current clause. The read at variable \(i\) sets it to true if it was already true or if the bit read makes a literal of variable \(i\) in the clause true. For the last variable, include an entry only if the updated flag is true, and pass false to the next phase. After each scan the queue is back in its initial order. After the last clause, \(n\) compulsory readers remove the bits, accepting either value at each step. The final marker removes the last argument and leaves the distinguished head atom.
-
-A satisfying assignment yields a left-associated derivation. A read copies at most \(n\) remaining bits and one marker, and a write copies at most two arguments, so \(d=n+2\) suffices. Conversely, each accepted derivation starts with one assignment and uses it in every scan, which forces every clause to be true. There are \(2+2n+2mn\) terminals with a constant number of category entries per terminal. Every entry has constant tree size and its atoms have polynomially bounded identifiers. Thus the reduction has polynomial size even with \(d\) in unary.
-
-For membership in \(\NP\) without empty entries, guess the lexical choices, binary bracketing, and rule at each node. Every output category has size at most the sum of the sizes of its two inputs. The sum of the selected lexical category sizes bounds every intermediate category. Checking each match, the degree, and the final category takes polynomial time.
-\end{proof}
-
-\section{Explicitly listed slash patterns}
-
-Some encodings list the \(2^j\) possible slash patterns separately at each degree \(j\). In that representation, expanding the rule inventory of the SAT reduction can take exponential time. A parameterized reduction gives a bound for this representation too.
-
-\begin{theorem}
-With all slash patterns listed explicitly, universal recognition for pure CCG is \(\Wone\)-hard parameterized by \(d\), even without empty lexical entries.
-\end{theorem}
-
-\begin{proof}
-Reduce from Clique parameterized by clique size \(k\), which is \(\Wone\)-complete \citep[cor.~3.2]{downeyFellows1995}. For a simple graph with vertices \(1,\ldots,N\), let \(1\leq k\leq N\), and guess \(k\) vertices by writing their values \(B_j\) into the queue. Each test of two queue positions uses \(k\) rotations to recover the original order. To rotate a value from an alphabet of size \(N\), use \(N+1\) terminals and consecutively indexed tail markers \(a_0,\ldots,a_{N+1}\). A terminal at position \(j\) offers up to three operations.
+First use composition alone, including application. We claim that the category of any subtree has one of the following forms. A write chain is a sequence of writers and marker advances whose successive markers match. Its data sequence \(u\) lists the values appended, in order.
 \begin{enumerate}
-  \item Read \(B_j\) and advance the head phase if \(j\leq N\).
-  \item Advance the tail with \(a_{j-1}/a_j\).
-  \item Write \(B_{j-1}\) with \(a_{j-2}/B_{j-1}/a_j\) if \(j\geq2\).
+\item A subtree containing neither endpoint is a singleton reader or a write chain of category \(p/u/p'\), with input marker \(p\) and output marker \(p'\).
+\item A subtree containing the last terminal but not the first is the singleton final marker or a write chain followed by the final marker. Its category is \(p/u\), with \(p=p_{\mathrm{end}}\) and \(u\) empty in the singleton case.
+\item A subtree containing the first terminal but not the last has category \(h/u/p\), where \(h,u,p\) are the state, queue and marker obtained by performing its operations in string order.
+\item A subtree containing both endpoints is the root. Its category is \(h/u\), obtained by applying the singleton final marker to the queue category on its left.
 \end{enumerate}
-Each rotation has its own head phase, which can be advanced only by a read in that block. If the read occurs at position \(r\), the tail stays at \(a_{r-1}\) until the next terminal, where only the two-step write can match. This appends \(B_r\). At every other position the one-step tail change is forced. Thus a rotation restores the removed vertex at the back of the queue.
 
-For each pair \(i<j\) of queue positions, scan the \(k\) values. At position \(i\) store the vertex read in the head state. At position \(j\) allow the read only if its vertex is adjacent to the stored vertex, then forget the stored value. The graph is loopless, so success for all pairs enforces distinct vertices. Finish as in the SAT construction with \(k\) readers and a final marker. Lemma~\ref{lem:bracket} gives soundness and the left-associated derivation fits \(d=k+2\).
+Induct on subtrees. The lexical categories have the stated forms. Away from the first terminal, backward composition would need a right reader and a left input with prefix \(h/b\). No left input has that prefix. Forward composition requires a left write chain, since a left reader has only a backward slash and the last terminal can occur only on the right. A right reader has a state target, so only a right write chain or a suffix ending in the final marker can supply the matching marker target. Forward composition matches that marker and concatenates the data in order.
 
-There are \(k\binom{k}{2}\) rotation blocks, with \(N+1\) terminals and at most \(O(N)\) head states per rotation. Generating the lexicon and sentence takes polynomial time in \(N+k\). Listing the rules takes \(2^{O(k)}\) time, including the substitution patterns if present. The output parameter \(k+2\) depends only on the input parameter, giving a fixed-parameter reduction. The cases \(k>N\) can be sent to a fixed no-instance.
+If the left child contains the first terminal, its category is a queue. A right reader joins by backward composition, matching the state and first data atom. A right write chain joins by forward composition, matching the marker and appending its data. Both joins implement the operations in string order. A right child containing the final terminal is a singleton, since any longer suffix contains the penultimate reader and fails case~2. Forward application yields \(h/u\), which is \(S\) exactly when \(h=S\) and \(u\) is empty.
+
+If substitution occurs, take a lowest node that uses it. Its children have the shapes proved above for proper subtrees. A reader has only one argument. Every other possible primary with at least two arguments has a penultimate argument \(/b\) for some data atom \(b\). Substitution would require \(Y=b\) and hence a secondary input with target \(b\). All child categories have state or marker targets. This excludes substitution and completes the forward implication.
+
+For the converse, combine the queue category with each chosen operation in turn, using the displayed rule forms. The degree hypothesis permits every join. The final application yields \(S\), so this left-associated derivation accepts.
 \end{proof}
 
-In particular, a polynomial-time parser for the explicit encoding would decide Clique in \(2^{O(k)}\operatorname{poly}(N)\) time and imply \(\FPT=\Wone\). In both encodings the grammar remains pure. The test of a value is in the lexical category of a reader, and high-degree composition carries the uninspected part of the queue through that test.
+\section{Hardness with an explicit rule list}
+\label{sec:clique}
+
+\begin{theorem}
+\label{thm:clique}
+Universal recognition for pure CCG with an explicit list of slash patterns is \(\Wone\)-hard parameterized by the maximum rule degree, even without empty lexical entries.
+\end{theorem}
+
+\noindent\textbf{Construction.}
+Reduce from Clique, which is \(\Wone\)-complete with the requested clique size \(k\) as parameter \citep[cor.~3.2]{downeyFellows1995}. Let the input be a simple undirected graph on \(1,\ldots,N\) and let \(1\le k\le N\). The case \(k>N\) maps to a fixed negative instance, for example a one-terminal string whose only lexical category is an atom distinct from \(S\). Use data atoms \(B_1,\ldots,B_N\) for vertices. The string has a distinct terminal at each position and consists of the following parts.
+\begin{enumerate}
+\item An initial terminal followed by \(k\) guessing terminals.
+\item One scan of \(k\) blocks for each pair of queue positions \(i<j\), taking the pairs in lexicographic order.
+\item \(k\) draining terminals followed by a final terminal.
+\end{enumerate}
+Each block contains \(N+1\) terminals and rotates one vertex. The scan for \((i,j)\) remembers the vertex at position \(i\) and checks adjacency to the vertex at position \(j\).
+
+Let \(L=k\binom{k}{2}\) be the number of blocks. Number the blocks consecutively starting at \(t=0\). Write \(H_{t,m}\) for a state atom at stage \(t\) with memory \(m\in\{\varnothing,1,\ldots,N\}\), where \(\varnothing\) means no remembered vertex. Use stages from \(0\) to \(L+k\), including the stages for draining the queue. The marker atoms are \(p_0,\ldots,p_M\), where \(M=k+L(N+1)\). Assign distinct atoms to all indices in each set and take the three sets disjoint. Put \(S=H_{L+k,\varnothing}\) and include the full rule inventory through degree \(d=k+2\).
+
+Assign the initial terminal \(H_{0,\varnothing}/p_0\). At guessing position \(q\), include one entry for each vertex:
+\[
+ p_{q-1}/B_v/p_q \qquad (1\le q\le k,\quad 1\le v\le N).
+\]
+For block \(t\), let \(a=k+t(N+1)\). At its position \(\ell\), \(1\le \ell\le N+1\), include the following entries where applicable:
+\begin{align*}
+ &p_{a+\ell-1}/p_{a+\ell}
+      &&\text{at every position},\\
+ &p_{a+\ell-2}/B_{\ell-1}/p_{a+\ell}
+      &&\text{if \(\ell\ge2\)},\\
+ &H_{t+1,m'}\backslash(H_{t,m}/B_\ell)
+      &&\text{if \(\ell\le N\) and \(m\mapsto m'\) is allowed below}.
+\end{align*}
+If this block rotates the \(r\)-th position in the scan for \((i,j)\), allow the following memory transitions in its readers:
+\[
+\begin{array}{c@{\quad}l}
+ r<i\ \text{or}\ r>j & \varnothing\mapsto\varnothing\\
+ r=i & \varnothing\mapsto\ell\\
+ i<r<j & m\mapsto m \quad(1\le m\le N)\\
+ r=j & m\mapsto\varnothing \quad(\{m,\ell\}\ \text{is an edge}).
+\end{array}
+\]
+At draining position \(q\), \(1\le q\le k\), include the readers \(H_{L+q,\varnothing}\backslash(H_{L+q-1,\varnothing}/B_v)\) for every \(1\le v\le N\). Assign \(p_M\) to the final terminal. This specifies the full lexicon, and the alphabet consists of the terminals in the string.
+
+\medskip
+\noindent\textbf{Effect of a block.}
+In any accepting derivation, Lemma~\ref{lem:bracket} permits us to follow the operations in order. Each block contributes exactly one read. A read is the only way to leave stage \(t\), and no later block can read from it. A second read in the same block would require returning to \(t\).
+
+The first block starts at marker \(p_k\) after guessing. More generally, suppose block \(t\) starts at \(p_a\). If it reads at position \(s\), it reads \(B_s\). At each earlier position the marker advance is the only write operation whose input marker matches. The read leaves \(p_{a+s-1}\) in place. At the next position, only the entry that appends \(B_s\) and sets the marker to \(p_{a+s+1}\) fits. Only marker advances fit at the remaining positions. The block rotates one vertex and ends at \(p_{a+N+1}\), the next block's starting marker. The extra position at the end allows a read at \(s=N\).
+
+For example, take a graph on two vertices and a guessed queue \(B_2,B_1\). In the first block of the scan for \((1,2)\), the three positions take the marker advance, the reader for \(B_2\), and the writer that appends \(B_2\), respectively. The state now remembers \(2\) and the queue holds \(B_1,B_2\). The second block can read the new front value \(B_1\) only at its first position. Its entry for that read with memory \(2\) exists exactly when \(\{1,2\}\) is an edge. If it exists, the second position writes \(B_1\), the third advances the marker, and both the original order and empty memory are restored.
+
+\medskip
+\noindent\textbf{Correctness.}
+In an accepting derivation the guessing terminals choose \(k\) vertices. By the block argument, the \(k\) blocks of each scan see them in order, one at a time, and restore the original order. The read at the second tested position is available only if the vertices are adjacent. All pairs are tested. The lack of loops ensures the chosen vertices are distinct, so they form a clique.
+
+Conversely, choose the vertices of a \(k\)-clique at the guessing positions. In each block choose the read at the position of the front vertex and use the writes just described. Every edge test is licensed. The draining entries then remove the \(k\) data arguments, leaving the state \(S\) and the final marker, which application removes. Each read copies at most \(k-1\) data arguments and one marker, and each write uses at most degree two. This left-associated derivation fits \(d=k+2\).
+
+\medskip
+\noindent\textbf{Size.}
+There are \(2+2k+L(N+1)\) terminals. Each block position has at most \(N+3\) lexical entries, each with a constant number of category nodes and indices of polynomial bit length. The lexicon and string can be written in time polynomial in the size of the explicitly given graph for \(k\le N\).
+
+For each degree \(u\), there are \(2^u\) slash patterns for composition in each orientation and, for \(u\ge1\), the same number for substitution. With variables written explicitly, the entire inventory can be generated in \(2^{O(k)}\) time. The reduction thus takes \(2^{O(k)}\) times a polynomial in the graph size, with output parameter at most \(k+2\). A polynomial-time recognition algorithm on the explicit output would solve Clique in \(2^{O(k)}\) times a polynomial in the graph size and imply \(\FPT=\Wone\).
+
+\section{NP-completeness with a compact rule inventory}
+\label{sec:sat}
+
+With the compact inventory, the Clique reduction already gives NP-hardness because writing \(d\) takes polynomial time. The direct reduction from 3-SAT implements clause checks with a constant number of lexical entries per terminal.
+
+\begin{theorem}
+\label{thm:sat}
+Universal recognition for pure CCG with the inventory specified by the maximum degree is NP-hard, even if the degree is given in unary. Without empty lexical entries, the problem is NP-complete.
+\end{theorem}
+
+\noindent\textbf{Construction.}
+Reduce from 3-SAT. The input is a conjunction of clauses \(C_1,\ldots,C_m\), each with at most three literals, over the variables \(x_1,\ldots,x_n\), with \(n\ge1\). Use the data atoms \(B_0,B_1\). The string starts with an initial terminal and \(n\) guessing terminals. For each clause in order, it then has a pair of terminals, labelled \(0,1\) in that order, for each variable in order. End with \(n\) draining terminals and one final terminal. The labels \(0,1\) identify positions within a pair. All terminals in the string are distinct.
+
+There are \(T=mn\) pairs. The pair that tests \(x_i\) in clause \(C_c\) has index \(t=(c-1)n+i-1\). Use state atoms \(H_{t,f}\) for \(0\le t\le T+n\) and \(f\in\{0,1\}\), and marker atoms \(p_0,\ldots,p_{n+T}\), with the same disjointness convention as before. The flag \(f\) records whether any variable already read in the current clause satisfied a literal of that clause. Put \(S=H_{T+n,0}\) and specify the rule inventory by \(d=n+2\).
+
+The initial terminal has category \(H_{0,0}/p_0\). Guessing terminal \(q\), for \(1\le q\le n\), offers \(p_{q-1}/B_b/p_q\) for \(b=0,1\). In pair \(t\), terminal \(b\) offers the writer \(p_{n+t}/B_{1-b}/p_{n+t+1}\). It also offers the reader
+\[
+ H_{t+1,f'}\backslash(H_{t,f}/B_b)
+\]
+for each \(f\) for which the following update is defined. Let \(\sigma(c,i,b)=1\) if setting \(x_i=b\) makes a literal of \(C_c\) true, and \(0\) otherwise. Set \(g=f\lor\sigma(c,i,b)\) and put
+\[
+ f'=
+ \begin{cases}
+ g & i<n,\\
+ 0 & i=n\ \text{and}\ g=1.
+ \end{cases}
+\]
+If \(i=n\) and \(g=0\), omit that reader. At each draining position include the entries
+\[
+ H_{T+q,0}\backslash(H_{T+q-1,0}/B_b) \qquad (1\le q\le n,\quad b=0,1).
+\]
+The final terminal has category \(p_{n+T}\). These are all the lexical entries.
+
+\medskip
+\noindent\textbf{Correctness.}
+In an accepting derivation, a read advances the state beyond the stage required by both readers in its pair. A write advances the marker past the one required by both writers. Thus each pair of terminals performs one read and one write. If the front value is \(B_0\), terminal \(0\) reads it and terminal \(1\) writes it. If the front value is \(B_1\), terminal \(0\) writes \(B_1\) and terminal \(1\) reads it. The queue starts each pair with \(n\ge1\) elements, so even after a write the read removes the old front element. Both orders rotate the queue by one position.
+
+After the \(n\) pairs for a clause, the queue is back in its original order. The last read is available only if the assignment satisfies the clause. That read resets the flag for the next clause. Thus every accepting derivation uses a single assignment that satisfies every clause.
+
+Conversely, choose a satisfying assignment at the guessing terminals. The corresponding reader and writer at every pair are available, including the last reader of each clause. The draining positions remove all values and the final terminal yields \(S\). A read copies at most \(n\) other data arguments and one marker, since a write can increase the queue length to \(n+1\) before a read. Each write uses degree two. This derivation fits \(d=n+2\).
+
+\medskip
+\noindent\textbf{Size and membership.}
+There are \(2+2n+2mn\) terminals and a constant number of lexical entries per terminal. Each entry has a constant number of category nodes, and names have polynomial bit length. The lexicon, string, distinguished atom and unary degree can all be written in polynomial time. This proves NP-hardness even under the restriction to grammars without empty lexical entries.
+
+For membership in NP under that restriction, a certificate gives a binary bracketing, a lexical choice at each position and the category at each internal node. The output size of a rule application is bounded by the sum of the sizes of the two input categories: the output retains \(X\) from the primary input and the suffix \(\alpha\beta\) from the secondary. Thus at any node the written category size is bounded by the sum of the lexical category sizes at the leaves below it, counting each leaf occurrence separately.
+
+The verifier checks the lexical assignments, each local rule match and its degree, and the root. The number of nodes and size of each category are polynomial in the input size even when the degree is given in binary.
+
+\pagebreak
+\section{Relation to earlier reductions}
+
+In their proof of Lemma~1, \textcite[\S3.1]{kuhlmannSattaJonsson2018} also use lexical ambiguity to guess a truth assignment and degree-two forward composition to collect it as the arguments of one category. They carry the assignment unchanged through one composition per clause. Their rules (16) and (17) test for a specific truth-value atom at a specific argument position in the secondary input. The grammar includes such a rule when the corresponding literal occurs in the clause. The test thus depends on restrictions on combinatory rules.
+
+In the pure grammars here, a reader tests the first data argument by requiring the prefix \(h/b\). A clause scan tests each value in turn, rotating the queue once per test. The circular-tape construction of \textcite[\S4.2.1]{kuhlmannSattaJonsson2018} also stores a state and a sequence as the target and arguments of a category. In the present construction, separate read and write positions and matching markers enforce rotation under the full rule inventory. Lemma~\ref{lem:bracket} accounts for arbitrary bracketings.
+
+Every lexical category in the two reductions has at most two arguments and bounded tree size. Composition can still build intermediate categories with arbitrarily many arguments by appending one data atom at a time.
 
 \clearpage
+\noindent\textbf{Support.} OpenAI provided complimentary ChatGPT access through its ChatGPT for Academic Researchers program.
+
 \printbibliography
 \end{document}
